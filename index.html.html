@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UKMPPD Simulator — Mediko</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#1e293b;line-height:1.6;min-height:100vh}
+.page{display:none;min-height:100vh;display:none;flex-direction:column}
+.page.active{display:flex}
+.header{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;padding:32px 20px}
+.header .wrap{max-width:820px;margin:0 auto;width:100%}
+.breadcrumb{font-size:.8rem;opacity:.85;margin-bottom:8px}
+.breadcrumb a{color:#fff;text-decoration:none;cursor:pointer}
+.breadcrumb a:hover{text-decoration:underline}
+.header h1{font-size:1.5rem}
+.header p{opacity:.85;font-size:.85rem;margin-top:4px}
+.container{max-width:820px;margin:0 auto;padding:24px 16px;flex:1;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.nav-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px;cursor:pointer;transition:all .15s;border:2px solid transparent}
+.nav-card:hover{border-color:#2563eb;transform:translateY(-2px);box-shadow:0 4px 12px rgba(37,99,235,.15)}
+.nav-card .name{font-weight:700;font-size:1rem;margin-bottom:6px}
+.nav-card .meta{color:#64748b;font-size:.82rem}
+.footer{padding:20px;text-align:center;color:#94a3b8;font-size:.8rem}
+
+/* EXAM */
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:24px;margin-bottom:16px}
+.subtitle{color:#64748b;font-size:.9rem}
+.btn{display:inline-block;padding:10px 20px;border-radius:8px;border:none;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-primary{background:#2563eb;color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-secondary{background:#e2e8f0;color:#334155}.btn-secondary:hover{background:#cbd5e1}
+.btn-warning{background:#f59e0b;color:#fff}.btn-warning:hover{background:#d97706}
+.btn-success{background:#16a34a;color:#fff}.btn-success:hover{background:#15803d}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.start-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}
+.info-box{background:#f8fafc;border-radius:8px;padding:12px;text-align:center}
+.info-box .label{font-size:.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
+.info-box .value{font-size:1.25rem;font-weight:700;color:#0f172a;margin-top:4px}
+.quiz-header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px;position:sticky;top:8px;z-index:10;gap:12px;flex-wrap:wrap}
+.quiz-title{font-weight:700;font-size:.9rem}
+.timer-box{display:flex;align-items:center;gap:8px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;color:#16a34a;background:#f0fdf4;padding:4px 12px;border-radius:6px}
+.timer.warn{color:#d97706;background:#fffbeb}
+.timer.danger{color:#dc2626;background:#fef2f2;animation:pulse 1s infinite}
+.timer.paused{color:#64748b;background:#f1f5f9}
+@keyframes pulse{50%{opacity:.6}}
+.pause-btn{width:36px;height:36px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:1rem;transition:all .15s}
+.pause-btn:hover{background:#f1f5f9}
+.nav-grid{display:flex;flex-wrap:wrap;gap:6px;background:#fff;padding:12px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+.nav-btn{width:36px;height:36px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;font-weight:600;font-size:.8rem;cursor:pointer;color:#475569;transition:all .1s;padding:0}
+.nav-btn:hover{border-color:#94a3b8}
+.nav-btn.answered{background:#2563eb;border-color:#2563eb;color:#fff}
+.nav-btn.ragu{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.nav-btn.current{border-color:#0f172a;box-shadow:0 0 0 2px #0f172a}
+.nav-btn.current.answered{box-shadow:0 0 0 2px #1d4ed8}
+.nav-btn.current.ragu{box-shadow:0 0 0 2px #d97706}
+.q-number{font-size:.85rem;color:#64748b;margin-bottom:8px;font-weight:600}
+.q-text{font-size:1rem;margin-bottom:18px;line-height:1.7;white-space:pre-line}
+.options{display:flex;flex-direction:column;gap:8px}
+.option{display:flex;gap:12px;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;cursor:pointer;transition:all .12s;align-items:flex-start}
+.option:hover{border-color:#94a3b8;background:#f8fafc}
+.option.selected{border-color:#2563eb;background:#eff6ff}
+.option .letter{width:26px;height:26px;flex-shrink:0;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:#475569}
+.option.selected .letter{background:#2563eb;color:#fff}
+.option-text{flex:1;line-height:1.5;font-size:.92rem}
+.quiz-footer{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.quiz-footer .spacer{flex:1}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin:18px 0}
+.stat{padding:14px;border-radius:10px;text-align:center}
+.stat .n{font-size:1.6rem;font-weight:800}
+.stat .l{font-size:.78rem;margin-top:2px;font-weight:600}
+.stat.benar{background:#dcfce7;color:#166534}
+.stat.salah{background:#fee2e2;color:#991b1b}
+.stat.kosong{background:#e2e8f0;color:#334155}
+.stat.ragu{background:#fef3c7;color:#92400e}
+.stat.skor{background:#dbeafe;color:#1e40af}
+.wrong-list{list-style:none}
+.wrong-list li{padding:10px 14px;border-radius:8px;background:#fef2f2;border-left:4px solid #dc2626;margin-bottom:6px;font-size:.87rem}
+.wrong-list li strong{color:#991b1b}
+.review-item{border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.review-item summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:.88rem;background:#f8fafc;list-style:none;display:flex;gap:8px;align-items:center}
+.review-item summary::-webkit-details-marker{display:none}
+.review-item summary::before{content:"▸";transition:transform .15s}
+.review-item[open] summary::before{transform:rotate(90deg)}
+.review-body{padding:14px}
+.review-body .q-text{font-size:.9rem;margin-bottom:10px}
+.review-body .ans-line{font-size:.83rem;padding:4px 0}
+.review-body .ans-line.correct{color:#16a34a;font-weight:600}
+.review-body .ans-line.wrong{color:#dc2626;font-weight:600}
+.review-body .pembahasan{background:#f8fafc;border-left:3px solid #2563eb;padding:10px 14px;margin-top:10px;font-size:.85rem;border-radius:4px;white-space:pre-line}
+.badge{font-size:.65rem;padding:2px 7px;border-radius:4px;font-weight:700;text-transform:uppercase}
+.badge.benar{background:#dcfce7;color:#166534}
+.badge.salah{background:#fee2e2;color:#991b1b}
+.badge.kosong{background:#e2e8f0;color:#334155}
+.badge.ragu{background:#fef3c7;color:#92400e}
+.pause-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.88);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.pause-overlay.active{display:flex}
+.pause-box{background:#fff;padding:32px;border-radius:14px;text-align:center;max-width:420px;width:100%}
+.pause-box h2{font-size:1.3rem;margin-bottom:8px}
+.pause-box p{color:#64748b;font-size:.9rem;margin-bottom:20px}
+.pause-box .btn{padding:12px 28px;font-size:1rem}
+@media (max-width:600px){
+  .container{padding:12px}
+  .card{padding:16px}
+  .quiz-header{padding:10px 14px}
+  .nav-btn{width:34px;height:34px;font-size:.75rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="wrap">
+      <h1>UKMPPD Simulator</h1>
+      <p>Kumpulan tryout · per bimbel · per bidang · per batch</p>
+    </div>
+  </div>
+  <div class="container">
+    <div class="grid">
+      <div class="nav-card" onclick="go('mediko')">
+        <div class="name">Mediko</div>
+        <div class="meta">1 batch · 1 bidang · 1 TO</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">Total: 1 bimbel · 1 batch · 1 bidang · 1 TO</div>
+</div>
+
+<!-- ============ MEDIKO ============ -->
+<div class="page" id="page-mediko">
+  <div class="header">
+    <div class="wrap">
+      <div class="breadcrumb"><a onclick="go('home')">Beranda</a> / Mediko</div>
+      <h1>Mediko</h1>
+    </div>
+  </div>
+  <div class="container">
+    <div class="grid">
+      <div class="nav-card" onclick="go('batch')">
+        <div class="name">2026 Batch 4 Kelon Intensif</div>
+        <div class="meta">1 bidang · 1 TO</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">Mediko · UKMPPD Simulator</div>
+</div>
+
+<!-- ============ BATCH ============ -->
+<div class="page" id="page-batch">
+  <div class="header">
+    <div class="wrap">
+      <div class="breadcrumb"><a onclick="go('home')">Beranda</a> / <a onclick="go('mediko')">Mediko</a> / 2026 Batch 4 Kelon Intensif</div>
+      <h1>2026 Batch 4 Kelon Intensif</h1>
+    </div>
+  </div>
+  <div class="container">
+    <div class="grid">
+      <div class="nav-card" onclick="go('psikiatri')">
+        <div class="name">Psikiatri 1</div>
+        <div class="meta">1 TO tersedia</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">Mediko · UKMPPD Simulator</div>
+</div>
+
+<!-- ============ PSIKIATRI ============ -->
+<div class="page" id="page-psikiatri">
+  <div class="header">
+    <div class="wrap">
+      <div class="breadcrumb"><a onclick="go('home')">Beranda</a> / <a onclick="go('mediko')">Mediko</a> / <a onclick="go('batch')">2026 Batch 4 Kelon Intensif</a> / Psikiatri 1</div>
+      <h1>Psikiatri 1</h1>
+    </div>
+  </div>
+  <div class="container">
+    <div class="grid">
+      <div class="nav-card" onclick="go('exam-start')">
+        <div class="name">Pre Test Psikiatri 1</div>
+        <div class="meta">30 soal · 15 menit</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">Mediko · UKMPPD Simulator</div>
+</div>
+
+<!-- ============ EXAM START ============ -->
+<div class="page" id="page-exam-start">
+  <div class="container" style="padding-top:32px;">
+    <div class="breadcrumb" style="color:#64748b;margin-bottom:12px;font-size:.8rem">
+      <a onclick="go('psikiatri')" style="color:#2563eb;cursor:pointer">← Kembali ke Psikiatri 1</a>
+    </div>
+    <div class="card">
+      <h1>Pre Test Psikiatri 1</h1>
+      <p class="subtitle">Mediko · 2026 Batch 4 Kelon Intensif · Psikiatri 1</p>
+      <div class="start-info">
+        <div class="info-box"><div class="label">Jumlah Soal</div><div class="value">30</div></div>
+        <div class="info-box">
+          <div class="label">Durasi (menit)</div>
+          <div class="value">
+            <input type="number" id="input-duration" value="15" min="1" max="180"
+              style="width:70px;font-size:1.15rem;font-weight:700;text-align:center;border:1px solid #cbd5e1;border-radius:6px;padding:2px;font-family:inherit;">
+          </div>
+        </div>
+        <div class="info-box"><div class="label">Skor Maks</div><div class="value">100</div></div>
+      </div>
+      <p style="color:#64748b;font-size:.87rem;margin-bottom:16px;">
+        Timer bisa <strong>di-pause</strong> kapan saja. Kamu bisa menandai soal <strong>ragu-ragu</strong>.
+        Pembahasan muncul setelah submit.
+      </p>
+      <button class="btn btn-primary" onclick="startExam()">Mulai Ujian</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="page" id="page-quiz">
+  <div class="container" style="padding-top:16px;">
+    <div class="quiz-header">
+      <div class="quiz-title">Pre Test Psikiatri 1</div>
+      <div class="timer-box">
+        <div class="timer" id="timer">15:00</div>
+        <button class="pause-btn" id="btn-pause" title="Jeda timer">⏸</button>
+      </div>
+    </div>
+    <div class="nav-grid" id="nav-grid"></div>
+    <div class="card">
+      <div class="q-number" id="q-number">Soal 1 dari 30</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="quiz-footer">
+        <button class="btn btn-secondary" id="btn-prev">← Sebelumnya</button>
+        <button class="btn btn-warning" id="btn-ragu">Tandai Ragu-ragu</button>
+        <div class="spacer"></div>
+        <button class="btn btn-secondary" id="btn-next">Berikutnya →</button>
+        <button class="btn btn-success" id="btn-submit">Selesai & Submit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="pause-overlay" id="pause-overlay">
+  <div class="pause-box">
+    <h2>⏸ Ujian Dijeda</h2>
+    <p>Timer berhenti. Klik Lanjut untuk meneruskan.</p>
+    <button class="btn btn-primary" onclick="resumeTimer()">▶ Lanjut</button>
+  </div>
+</div>
+
+<!-- ============ RESULT ============ -->
+<div class="page" id="page-result">
+  <div class="container" style="padding-top:32px;">
+    <div class="card">
+      <h1>Hasil Ujian</h1>
+      <p class="subtitle">Pre Test Psikiatri 1 · Mediko · 2026 Batch 4 Kelon Intensif</p>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="wrong-section"></div>
+    </div>
+    <div class="card">
+      <h2>Pembahasan</h2>
+      <div id="review-list"></div>
+    </div>
+    <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="btn-copy">📋 Copy Ringkasan untuk Notion</button>
+      <button class="btn btn-secondary" onclick="go('exam-start')">Ulangi Ujian</button>
+      <button class="btn btn-secondary" onclick="go('psikiatri')">← Kembali ke Psikiatri 1</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {q:"Seorang laki-laki berusia 28 tahun dibawa keluarganya ke IGD setelah ditemukan mencoba melompat dari lantai dua rumahnya. Selama dua bulan terakhir pasien sering mengurung diri, kehilangan minat bekerja, dan merasa dirinya menjadi beban bagi keluarga. Pasien mengatakan hidupnya tidak lagi memiliki harapan meskipun tidak terdapat penyakit fisik yang bermakna. Pemeriksaan status mental menunjukkan afek depresif, kontak mata kurang, dan ide bunuh diri masih menetap. Dokter menjelaskan bahwa gangguan biologis tertentu pada sistem saraf pusat berperan terhadap kondisi pasien.\nMekanisme patofisiologi yang paling mendasari munculnya perilaku bunuh diri pada pasien tersebut adalah....",o:["Peningkatan aktivitas dopamin mesolimbik yang menyebabkan waham kebesaran","Penurunan aktivitas serotonin pada sistem limbik sehingga kontrol impuls dan regulasi emosi terganggu","Aktivasi reseptor NMDA berlebihan yang menyebabkan peningkatan memori emosional","Peningkatan aktivitas GABA pada korteks prefrontal sehingga inhibisi perilaku meningkat","Penurunan aktivitas asetilkolin di hipokampus sehingga terjadi gangguan memori jangka pendek"],a:"B",p:"Pasien mengalami episode depresi berat dengan ide bunuh diri yang menetap. Dasar biologis utama depresi adalah defisiensi relatif neurotransmiter aminergik, khususnya serotonin (5-HT) di sistem limbik. Penurunan serotonin mengganggu regulasi emosi dan kontrol impuls, sehingga meningkatkan risiko percobaan bunuh diri."},
+  {q:"Seorang perempuan berusia 74 tahun dibawa keluarganya ke poliklinik karena sering lupa meletakkan barang sejak tiga tahun terakhir. Pasien masih mampu mengenali anggota keluarga, namun mulai kesulitan mengingat kejadian yang baru dialami dan beberapa kali tersesat saat pulang dari warung dekat rumah. Pasien tidak memiliki riwayat stroke. Pemeriksaan neurologis tidak menunjukkan defisit motorik maupun sensorik fokal. MMSE didapatkan skor 18/30 dengan gangguan terutama pada memori jangka pendek. Dokter menjelaskan bahwa keluhan pasien berkaitan dengan proses degeneratif pada jaringan otak.\nMekanisme patofisiologi yang paling mendasari gangguan pada pasien tersebut adalah....",o:["Penumpukan plak β-amiloid ekstraseluler dan hiperfosforilasi protein tau yang menyebabkan kematian neuron","Degenerasi neuron dopaminergik substansia nigra sehingga aktivitas ganglia basalis menurun","Demielinisasi autoimun pada substansia alba yang menghambat konduksi impuls saraf","Peningkatan aktivitas dopamin jalur mesolimbik sehingga timbul gangguan persepsi","Penurunan kadar GABA pada nukleus kaudatus yang menyebabkan gangguan gerakan involunter"],a:"A",p:"Kasus ini mengarah pada Demensia Alzheimer. Patogenesis utamanya ditandai oleh dua kelainan neuropatologi khas: penumpukan plak β-amiloid di ekstraseluler neuron dan pembentukan neurofibrillary tangles (NFT) akibat hiperfosforilasi protein tau di intraseluler, yang mengakibatkan hilangnya sinaps dan kematian neuron secara progresif."},
+  {q:"Seorang laki-laki berusia 69 tahun dirawat di bangsal penyakit dalam karena pneumonia berat. Tanda-tanda vital menunjukkan TD 121/75 mmHg, HR 118 x/menit, RR 25 x/menit, suhu aksila 40,5°C, dan SpO₂ 95%. GCS E3V4M6. Pada hari ketiga perawatan pasien tampak berbicara tidak nyambung, beberapa kali melihat serangga di dinding ruangan, dan sulit mempertahankan perhatian saat diajak berbicara. Keluarga mengatakan sehari sebelumnya pasien masih dapat mengenali seluruh anggota keluarga dengan baik. Pemeriksaan neurologis tidak ditemukan defisit fokal baru.\nMekanisme patofisiologi yang paling mendasari kondisi pasien adalah....",o:["Defisiensi asetilkolin disertai peningkatan aktivitas dopamin yang menyebabkan gangguan atensi dan kesadaran","Penumpukan β-amiloid sehingga terbentuk neurofibrillary tangles pada korteks serebri","Aktivasi berlebihan reseptor serotonin pada batang otak sehingga terjadi agitasi","Penurunan aktivitas dopamin nigrostriatal yang menyebabkan gangguan motorik","Aktivasi reseptor GABA yang berlebihan sehingga terjadi depresi sistem saraf pusat kronik"],a:"A",p:"Gejala timbul mendadak (akut), berfluktuasi, ditandai oleh gangguan atensi/kesadaran dan ilusi/halusinasi visual akibat penyakit sistemik akut (pneumonia berat/sepsis). Ini adalah gambaran klasik Delirium. Patofisiologinya didasari oleh defisiensi neurotransmiter asetilkolin (terutama sistem kolinergik sentral) yang disertai peningkatan aktivitas dopaminergik."},
+  {q:"Seorang laki-laki berusia 22 tahun dibawa keluarganya karena selama enam bulan terakhir sering berbicara sendiri dan meyakini tetangganya memasang alat penyadap di kamarnya. Pasien sudah tidak lagi kuliah karena merasa seluruh dosen bersekongkol untuk mencelakakannya. Pemeriksaan fisik tidak menunjukkan kelainan dan skrining penyalahgunaan zat negatif. Ayah pasien pernah mengalami gangguan jiwa dengan gejala serupa saat usia muda.\nMekanisme patofisiologi yang paling mendasari gejala pasien adalah....",o:["Hipoaktivitas dopamin pada jalur mesolimbik sehingga timbul gejala positif","Hiperaktivitas dopamin pada jalur mesolimbik sehingga muncul waham dan halusinasi","Hiperaktivitas dopamin pada jalur nigrostriatal sehingga terjadi rigiditas dan tremor","Penurunan aktivitas serotonin pada sistem limbik sehingga muncul ide bunuh diri","Penurunan aktivitas asetilkolin di hipokampus sehingga terjadi gangguan memori progresif"],a:"B",p:"Gejala positif skizofrenia (waham curiga/persekutorik, halusinasi auditorik) disebabkan oleh hiperaktivitas dopaminergik pada jalur mesolimbik. Sebaliknya, hipoaktivitas dopamin pada jalur mesokortikal bertanggung jawab atas gejala negatif dan kognitif."},
+  {q:"Seorang laki-laki berusia 19 tahun dibawa orang tuanya karena mulai sering menyendiri, berbicara sendiri, dan curiga berlebihan sejak satu tahun terakhir. Kakak kandung pasien pernah didiagnosis mengalami skizofrenia pada usia 24 tahun, sedangkan kedua orang tua tidak memiliki riwayat gangguan serupa. Pemeriksaan laboratorium dan CT-scan kepala dalam batas normal. Pemeriksaan status mental menunjukkan waham kejar disertai halusinasi auditorik.\nPernyataan yang paling tepat mengenai faktor genetik pada kondisi pasien adalah....",o:["Risiko tertinggi terjadi pada kembar dizigot dengan konkordansi lebih dari 90%","Risiko meningkat karena merupakan penyakit monogenik dengan pola autosomal dominan","Gangguan dipengaruhi banyak gen yang berinteraksi dengan faktor lingkungan sehingga meningkatkan kerentanan","Mutasi gen tunggal APP merupakan penyebab utama timbulnya gejala psikotik","Seluruh penderita memiliki kelainan kromosom 21 sebagai penyebab utama penyakit"],a:"C",p:"Skizofrenia merupakan penyakit poligenik dan multifaktorial. Kerentanan genetik diturunkan melalui banyak gen (polygenic complex trait) yang berinteraksi dengan stresor lingkungan (gene-environment interaction), bukan merupakan mutasi gen tunggal atau autosomal dominan."},
+  {q:"Seorang perempuan berusia 30 tahun dibawa keluarganya karena selama tiga minggu terakhir tampak sangat bersemangat, hanya tidur sekitar dua jam setiap malam, dan mengaku sedang dipilih menjadi penasihat presiden. Pada saat yang sama pasien mendengar suara yang memerintahkannya menyelamatkan negara dari ancaman tertentu. Dua bulan sebelumnya pasien pernah mengalami periode sedih berkepanjangan hingga tidak mau keluar rumah selama hampir satu bulan.\nGangguan patofisiologi yang paling mendasari kondisi pasien adalah....",o:["Degenerasi neuron kolinergik akibat deposisi β-amiloid","Defisiensi serotonin pada sistem limbik tanpa keterlibatan neurotransmiter lain","Interaksi kerentanan genetik dan faktor lingkungan yang menyebabkan disfungsi neurokimia","Hiperaktivitas dopamin jalur mesolimbik tanpa keterlibatan sistem regulasi afek","Penurunan aktivitas dopamin nigrostriatal sehingga timbul gangguan psikotik"],a:"C",p:"Pasien memenuhi kriteria Gangguan Skizoafektif Tipe Manik (adanya gejala psikotik skizofrenia dan episode afektif manik/depresi yang muncul bersamaan atau berselang-seling dalam satu perjalanan penyakit). Patofisiologinya melibatkan kompleksitas interaksi multifaktorial (genetik + lingkungan) yang memicu disfungsi neurokimia multijalur (dopamin, serotonin, GABA, glutamat)."},
+  {q:"Seorang laki-laki berusia 18 tahun mulai mencoba mengisap rokok elektrik karena diajak teman sekolah. Selama beberapa bulan pasien hanya menggunakan rokok tersebut ketika berkumpul bersama kelompoknya tanpa merasa harus menggunakannya setiap hari. Pasien mengatakan masih dapat berhenti kapan saja dan belum pernah mengalami keluhan bila tidak menggunakannya.\nTahapan penggunaan zat yang paling sesuai dengan kondisi pasien adalah....",o:["Ketergantungan","Penggunaan yang merugikan","Penggunaan eksperimental","Sindrom putus zat","Penggunaan kompulsif"],a:"C",p:"Tahapan penggunaan NAPZA meliputi: Tidak pernah → Eksperimental (coba-coba) → Situasional/Rekreasional/Sosial → Habitual (kebiasaan) → Ketergantungan (adiksi) → Kompulsif. Pasien baru pada tahap awal mencoba karena pengaruh teman tanpa toleransi atau adiksi."},
+  {q:"Seorang laki-laki berusia 24 tahun dibawa ke IGD karena gelisah, berbicara sangat cepat, dan mengaku mampu berlari lebih cepat daripada kendaraan di jalan. TD 170/100 mmHg, HR 138 x/menit, Suhu 38,6°C, serta pupil melebar (midriasis). Pasien tampak terus bergerak. Ditemukan serbuk putih di kamar pasien.\nMekanisme yang paling mendasari kondisi pasien adalah....",o:["Hambatan reuptake dopamin dan norepinefrin sehingga aktivitas simpatis meningkat","Aktivasi reseptor GABA-A sehingga aktivitas neuron menurun","Stimulasi reseptor opioid μ sehingga pelepasan GABA menurun","Antagonisme reseptor asetilkolin muskarinik sehingga timbul delirium","Inhibisi pelepasan glutamat pada korteks serebri"],a:"A",p:"Tanda klinis midriasis, hipertensi, takikardia, hipertermia, agitasi, dan waham kebesaran mengarah pada Intoksikasi Stimulan (seperti amfetamin atau kokain). Mekanismenya adalah menghambat reuptake atau meningkatkan pelepasan Dopamin, Norepinefrin, dan Serotonin di celah sinaps."},
+  {q:"Seorang laki-laki berusia 45 tahun datang ke IGD dengan tangan gemetar, berkeringat dingin, dan sangat gelisah sejak satu hari terakhir. Pasien mengonsumsi alkohol setiap hari selama > 10 tahun dan berhenti mendadak 2 hari lalu. TD 165/100 mmHg, HR 124 x/menit, tremor kasar.\nMekanisme patofisiologi yang paling mendasari kondisi pasien adalah....",o:["Up-regulation reseptor NMDA dan penurunan respons reseptor GABA selama penggunaan kronis","Aktivasi reseptor μ-opioid yang menyebabkan depresi pusat napas","Hambatan reuptake serotonin sehingga aktivitas simpatis meningkat","Degenerasi neuron dopaminergik substansia nigra","Defisiensi asetilkolin pada hipokampus"],a:"A",p:"Pasien mengalami Sindrom Putus Alkohol (Alcohol Withdrawal). Penggunaan alkohol kronis menekan eksitasi otak (down-regulasi GABA dan up-regulasi reseptor eksitatorik NMDA/Glutamat). Saat alkohol dihentikan tiba-tiba, timbul hipereksitabilitas SSP masif."},
+  {q:"Seorang laki-laki berusia 39 tahun dirawat di ICU karena agitasi berat, disorientasi, demam tinggi (39,2°C), halusinasi penglihatan (melihat binatang di dinding), TD 180/110 mmHg, HR 140 x/menit, tremor kasar setelah berhenti minum alkohol 3 hari lalu.\nMekanisme yang paling mendasari keadaan pasien adalah....",o:["Aktivasi reseptor dopamin D2 akibat konsumsi antipsikotik","Penurunan aktivitas serotonin pada sistem limbik","Hiperaktivitas glutamat akibat hilangnya efek inhibisi GABA setelah penghentian alkohol kronis","Degenerasi neuron kolinergik hipokampus","Hambatan pelepasan dopamin pada jalur mesolimbik"],a:"C",p:"Ini adalah kondisi Delirium Tremens (bentuk putus alkohol yang paling berat dan mengancam jiwa). Hilangnya inhibisi GABA secara mendadak menyebabkan hiperaktivitas glutamat/NMDA yang tidak tertandingi, meluap menjadi hiperaktivitas vegetatif dan delirium."},
+  {q:"Seorang laki-laki berusia 27 tahun datang ke IGD setelah tiga hari mengonsumsi haloperidol untuk psikotik akut. Leher terasa sangat kaku dan kepalanya tertarik ke belakang (turtikolis/retrocollis).\nMekanisme patofisiologi yang paling mendasari kondisi pasien adalah....",o:["Blokade reseptor dopamin D2 pada jalur nigrostriatal sehingga aktivitas kolinergik menjadi dominan","Aktivasi reseptor dopamin mesolimbik","Penurunan aktivitas serotonin pada sistem limbik","Degenerasi neuron kolinergik korteks serebri","Aktivasi reseptor GABA-A"],a:"A",p:"Pasien mengalami Distonia Akut (efek samping ekstrapiramidal/EPS akut). Blokade tajam D2 di jalur nigrostriatal menyebabkan penurunan respon dopaminergik, sehingga terjadi ketidakseimbangan di mana aktivitas kolinergik (asetilkolin) relatif dominan, memicu spasme otot involunter."},
+  {q:"Seorang perempuan berusia 35 tahun dirawat karena skizofrenia dengan haloperidol 2 minggu. Pasien terus berjalan mondar-mandir dan merasa sangat gelisah jika duduk diam. Tidak ada tremor/rigiditas.\nTatalaksana farmakologis yang paling tepat adalah....",o:["Triheksifenidil 2–5 mg/hari PO","Propranolol 30–120 mg/hari PO","Haloperidol 10 mg/hari PO","Risperidon 6 mg/hari PO","Bromokriptin 20–30 mg/hari PO"],a:"B",p:"Ketidakmampuan untuk duduk tenang dan dorongan kuat untuk terus bergerak/mondar-mandir dinamakan Akatisia. Pilihan terapi utamanya adalah menurunkan dosis antipsikotik atau memberikan Beta-blocker (Propranolol 30–120 mg/hari) atau Benzodiazepam. Triheksifenidil lebih spesifik untuk distonia akut dan parkinsonisme."},
+  {q:"Seorang laki-laki berusia 31 tahun mengalami kenaikan dosis haloperidol 2 hari lalu. Pasien mengantuk, demam tinggi, rigiditas seluruh tubuh (lead-pipe rigidity), TD labil, dan kadar CK serum meningkat tajam.\nMekanisme patofisiologi yang paling mendasari kondisi pasien adalah....",o:["Blokade masif reseptor dopamin sentral","Aktivasi berlebihan reseptor serotonin","Aktivasi reseptor GABA-A","Peningkatan asetilkolin kortikal","Penurunan aktivitas glutamat pada korteks serebri"],a:"A",p:"Kondisi ini adalah Sindrom Neuroleptik Maligna (SNM). Blokade masif dopamin sentral (terutama pada hipotalamus dan ganglia basalis) mengganggu disregulasi termoregulasi (hipertermia) dan memicu rigiditas otot berat yang menyebabkan rhabdomyolysis (CK meningkat)."},
+  {q:"Seorang laki-laki berusia 29 tahun mengalami SNM (hipertermia 39,3°C, rigiditas, instabilitas otonom, peningkatan CK). Seluruh antipsikotik dihentikan.\nPilihan terapi farmakologis spesifik yang paling tepat adalah....",o:["Haloperidol 5 mg IM","Dantrolene sodium 2–3 mg/kgBB IV bolus","Triheksifenidil 2 mg PO","Fluoksetin 20 mg PO","Lithium karbonat 900 mg/hari PO"],a:"B",p:"Penatalaksanaan spesifik SNM setelah penghentian antipsikotik adalah pemberian Dantrolene sodium (2-3 mg/kgBB IV bolus) yang bekerja sebagai relaksan otot skeletal langsung, atau agonis dopamin seperti Bromokriptin."},
+  {q:"Seorang perempuan berusia 26 tahun dibawa keluarganya karena selama delapan hari terakhir hanya tidur dua jam setiap malam tetapi tetap merasa sangat bertenaga. Pasien berbicara sangat cepat, membeli banyak barang tanpa pertimbangan, dan mengaku akan menjadi pemimpin perusahaan terbesar. Sebelum keluhan ini muncul, pasien tidak pernah murung. Pemeriksaan status mental menunjukkan flight of ideas tanpa halusinasi maupun waham. Aktivitas sehari-hari terganggu berat.\nDiagnosis yang paling tepat pada pasien adalah....",o:["Hipomania","Episode manik tanpa gejala psikotik","Episode manik dengan gejala psikotik","Gangguan skizoafektif tipe manik","Siklotimia"],a:"B",p:"Pasien mengalami peningkatan mood, pressured speech, flight of ideas, berkurangnya kebutuhan tidur, berlangsung ≥ 1 minggu (8 hari), dan menyebabkan hendaya fungsi yang nyata. Karena tidak ada waham atau halusinasi, diagnosis tepatnya adalah Episode Manik Tanpa Gejala Psikotik."},
+  {q:"Seorang perempuan berusia 33 tahun dibawa keluarganya karena selama satu bulan terakhir tampak sedih hampir setiap hari dan kehilangan minat terhadap aktivitas yang sebelumnya disukai. Pasien mengaku sulit berkonsentrasi saat bekerja, merasa dirinya tidak berguna, dan sering terbangun pada dini hari tanpa dapat tidur kembali. Berat badan turun 5 kg dalam satu bulan meskipun tidak sedang menjalani program diet. Pemeriksaan status mental menunjukkan afek depresif tanpa waham maupun halusinasi.\nPerubahan neurotransmiter yang paling mendasari kondisi pasien adalah....",o:["Peningkatan dopamin jalur mesolimbik yang menyebabkan gangguan persepsi","Defisiensi relatif serotonin, norepinefrin, dan dopamin pada sistem limbik","Penurunan aktivitas asetilkolin akibat degenerasi korteks serebri","Aktivasi reseptor NMDA yang menyebabkan eksitotoksisitas neuron","Peningkatan aktivitas GABA pada korteks prefrontal"],a:"B",p:"Gejala inti depresi meliputi 3A (Afek depresif, Anhedonia, Anergi) disertai gejala biologis seperti insomnia terminal dan penurunan berat badan. Patofisiologi dasarnya adalah Hipotesis Monoamina, yaitu penurunan ketersediaan serotonin, norepinefrin, dan dopamin pada celah sinaps neuron di sistem limbik."},
+  {q:"Seorang laki-laki berusia 41 tahun datang ke poliklinik jiwa karena selama tiga minggu terakhir merasa sedih hampir sepanjang hari. Pasien masih mampu bekerja, namun produktivitasnya menurun akibat sulit berkonsentrasi dan cepat lelah. Pemeriksaan status mental menunjukkan afek depresif, anhedonia, gangguan tidur, rasa bersalah berlebihan, dan penurunan nafsu makan. Tidak ditemukan waham maupun halusinasi. Dokter melakukan klasifikasi derajat episode depresi berdasarkan jumlah gejala mayor dan minor.\nDerajat episode depresi yang paling sesuai pada pasien adalah....",o:["Episode depresi ringan","Episode depresi sedang","Episode depresi berat tanpa gejala psikotik","Episode depresi berat dengan gejala psikotik","Distimia"],a:"B",p:"Menurut PPDGJ III, penentuan derajat depresi ditentukan dari jumlah gejala: Ringan: 2 Gejala Mayor + 2 Gejala Minor; Sedang: 2 Gejala Mayor + minimal 3-4 Gejala Minor; Berat: 3 Gejala Mayor + minimal 4 Gejala Minor. Pada pasien ini ditemukan 2 Gejala Mayor (afek depresif, anhedonia) dan 4 Gejala Minor (gangguan konsentrasi, lelah/anergi, rasa bersalah, gangguan tidur/nafsu makan), sehingga tepat diklasifikasikan sebagai Episode Depresi Sedang."},
+  {q:"Seorang perempuan berusia 29 tahun datang ke poliklinik jiwa dengan keluhan sedih hampir setiap hari selama tiga minggu. Pasien kehilangan minat bekerja, mudah lelah, sulit tidur, dan mulai muncul keinginan mengakhiri hidup meskipun belum pernah melakukan percobaan bunuh diri. Pemeriksaan status mental tidak menemukan gejala psikotik maupun riwayat episode manik sebelumnya. Dokter memutuskan memberikan terapi farmakologis lini pertama.\nPilihan terapi farmakologis awal yang paling tepat adalah....",o:["Amitriptilin 25 mg/hari PO","Haloperidol 5 mg/hari PO","Fluoksetin 20 mg/hari PO","Lithium karbonat 300 mg tiga kali sehari PO","Diazepam 10 mg tiga kali sehari PO"],a:"C",p:"Terapi lini pertama (1st line) untuk episode depresi mayor tanpa riwayat mania adalah golongan SSRI (Selective Serotonin Reuptake Inhibitor) seperti Fluoksetin (20 mg/hari), Sertralin (50 mg/hari), atau Escitalopram (10 mg/hari). Obat golongan Trisiklik (Amitriptilin) bukan pilihan utama lagi karena profil efek samping kardiovaskuler dan antikolinergik yang lebih tinggi."},
+  {q:"Seorang laki-laki berusia 38 tahun didiagnosis mengalami gangguan bipolar dan datang untuk kontrol setelah gejala mania maupun depresi menghilang selama enam minggu. Pasien bertanya apakah obat masih perlu diteruskan karena merasa telah sembuh. Status mental eutimia. Dokter menjelaskan terapi tetap diperlukan untuk mencegah kekambuhan.\nTerapi rumatan lini pertama yang paling tepat adalah....",o:["Fluoksetin 20 mg/hari PO","Haloperidol 10 mg/hari PO","Lithium karbonat","Diazepam 10 mg/hari PO","Amitriptilin 25 mg/hari PO"],a:"C",p:"Terapi rumatan (maintenance) pada gangguan bipolar diberikan pada fase eutimia (minimal selama 1 bulan) untuk mencegah relaps. Obat pilihan lini pertama adalah Mood Stabilizer (Lithium karbonat atau Lamotrigin). Monoterapi antidepresan justru dilarang karena berisiko memicu switching ke fase manik."},
+  {q:"Seorang perempuan berusia 25 tahun datang ke poliklinik dengan riwayat suasana hati yang berubah-ubah selama lebih dari dua tahun. Pasien beberapa kali merasa sangat bersemangat selama beberapa hari (tidak mengganggu pekerjaan), kemudian berganti menjadi periode sedih ringan (tidak memenuhi kriteria depresi mayor).\nDiagnosis yang paling tepat pada pasien adalah....",o:["Gangguan bipolar tipe I","Gangguan bipolar tipe II","Siklotimia","Distimia","Gangguan depresi berulang"],a:"C",p:"Siklotimia adalah gangguan mood menetap yang ditandai oleh ketidakstabilan mood kronis selama minimal 2 tahun pada dewasa (1 tahun pada anak/remaja), berupa fluktuasi periode depresi ringan dan hipomania ringan, yang mana gejalanya tidak pernah memenuhi kriteria penuh episode manik atau depresi mayor."},
+  {q:"Seorang laki-laki berusia 34 tahun datang ke poliklinik jiwa karena sejak tiga minggu terakhir merasa sangat sedih, kehilangan minat bekerja, mudah lelah, sulit berkonsentrasi, mengalami insomnia terminal, nafsu makan menurun, merasa dirinya tidak berguna, serta beberapa kali muncul keinginan untuk mengakhiri hidup. Pasien masih mampu menjawab pertanyaan dengan baik dan tidak ditemukan waham maupun halusinasi. Riwayat episode manik maupun hipomanik disangkal.\nKlasifikasi episode depresi berdasarkan PPDGJ III yang paling tepat adalah....",o:["Episode depresi ringan","Episode depresi sedang","Episode depresi berat tanpa gejala psikotik","Episode depresi berat dengan gejala psikotik","Gangguan depresi berulang"],a:"C",p:"Pasien memenuhi 3 Gejala Mayor (afek depresif, anhedonia, anergi/mudah lelah) dan ≥ 4 Gejala Minor (sulit konsentrasi, insomnia terminal, nafsu makan turun, merasa tidak berguna, ide bunuh diri). Karena tidak ditemukan waham atau halusinasi, diagnosisnya adalah Episode Depresi Berat Tanpa Gejala Psikotik."},
+  {q:"Seorang perempuan berusia 31 tahun didiagnosis mengalami episode depresi mayor dan mendapat fluoksetin 20 mg/hari selama enam minggu. Pasien mengatakan suasana hati sedikit membaik tetapi masih mengalami anhedonia, gangguan tidur, dan sulit kembali bekerja. Kepatuhan minum obat dinilai baik serta tidak ditemukan efek samping bermakna. Dokter memutuskan melakukan penyesuaian terapi sesuai rekomendasi tata laksana depresi. Tidak terdapat riwayat gangguan bipolar.\nLangkah tata laksana berikutnya yang paling tepat adalah....",o:["Menghentikan SSRI dan mengganti menjadi haloperidol","Menambahkan lithium dan/atau antipsikotik sebagai augmentasi terapi","Menghentikan seluruh terapi dan observasi","Menurunkan dosis fluoksetin menjadi 10 mg/hari","Mengganti menjadi diazepam sebagai monoterapi"],a:"B",p:"Pasien mengalami respons parsial setelah pemberian SSRI selama 6 minggu dengan dosis adekuat. Menurut panduan tata laksana depresi (Step 2), jika terapi awal kurang adekuat, langkah yang dianjurkan adalah mengombinasikan dengan psikoterapi, menaikkan dosis, atau melakukan augmentasi dengan menambahkan Lithium atau antipsikotik atipikal."},
+  {q:"Seorang laki-laki berusia 42 tahun datang dengan keluhan suasana hati yang meningkat sejak delapan hari terakhir. Pasien tidur 2 jam tiap malam, bicara cepat, dan menghabiskan tabungan. Tidak ada halusinasi/waham, tetapi pekerjaan terganggu. Dokter menegakkan diagnosis episode manik.\nTerapi farmakologis lini pertama yang paling tepat adalah....",o:["Fluoksetin 20 mg/hari PO","Haloperidol 1 mg/hari PO","Lithium karbonat atau divalproat sebagai monoterapi","Diazepam 5 mg/hari PO","Amitriptilin 25 mg/hari PO"],a:"C",p:"Terapi lini pertama episode manik akut dapat berupa monoterapi mood stabilizer (Lithium atau Divalproat/Asam Valproat), monoterapi antipsikotik atipikal (Risperidon, Quetiapin, Olanzapin), atau kombinasinya."},
+  {q:"Seorang perempuan berusia 24 tahun didiagnosis mengalami gangguan bipolar dengan episode depresi. Dokter berencana memberikan antidepresan karena keluhan depresif berat.\nPrinsip farmakoterapi yang paling tepat adalah....",o:["Antidepresan diberikan sebagai monoterapi sejak awal","Antidepresan diberikan setelah mood stabilizer telah diberikan","Mood stabilizer dihentikan sebelum antidepresan dimulai","Antipsikotik tipikal diberikan sebagai terapi tunggal","Benzodiazepin diberikan sebagai terapi rumatan"],a:"B",p:"Pada episode depresi bipolar, antidepresan TIDAK BOLEH diberikan sebagai monoterapi karena memicu switching menjadi mania. Antidepresan (seperti SSRI) hanya boleh ditambahkan setelah pasien mendapatkan perlindungan Mood Stabilizer."},
+  {q:"Seorang perempuan berusia 26 tahun datang dua minggu setelah melahirkan dengan keluhan sedih, kehilangan minat mengurus bayi, tidak bisa tidur, merasa menjadi ibu yang buruk, dan muncul pikiran bayinya lebih baik tanpa dirinya. Tidak ada waham/halusinasi.\nDiagnosis yang paling tepat pada pasien adalah....",o:["Postpartum blues","Depresi postpartum","Psikosis postpartum","Gangguan bipolar episode depresi","Gangguan penyesuaian"],a:"B",p:"Gejala timbul pada minggu ke-2 pascapersalinan, bertahan ≥ 2 minggu, dengan kriteria depresi mayor jelas (anhedonia, ide bunuh diri, hendaya fungsi nyata) tanpa psikosis, mengarah tepat pada Depresi Postpartum. Berbeda dengan Postpartum Blues yang hilang spontan < 2 minggu dan hanya berupa labilitas emosi ringan."},
+  {q:"Seorang laki-laki berusia 37 tahun dibawa istrinya karena sejak sembilan hari terakhir berbicara terus-menerus dan hampir tidak pernah tidur tetapi tetap merasa bertenaga. Pasien mengatakan dirinya akan menjadi orang terkayam di Indonesia setelah menemukan rumus investasi yang tidak mungkin gagal. Selama wawancara pasien beberapa kali berpindah topik sebelum satu ide selesai dibahas dan sulit dihentikan ketika berbicara. Pemeriksaan status mental menunjukkan afek meningkat tanpa halusinasi maupun waham.\nGangguan proses pikir yang paling sesuai pada pasien adalah....",o:["Tangensialitas","Flight of ideas","Loosening of association","Thought blocking","Perseverasi"],a:"B",p:"Flight of ideas (lompat gagasan) adalah gangguan arus pikir khas pada episode manik di mana pembicaraan pasien melompat dari satu ide ke ide lain secara cepat, namun jika dicermati masih terdapat keterkaitan atau jembatan asosiasi logis antar kalimat (berbeda dengan loosening of association di mana asosiasi antar gagasan sudah sepenuhnya lepas/tidak logis)."},
+  {q:"Seorang perempuan berusia 30 tahun dirawat karena episode mania akut dan mendapat terapi lithium karbonat. Dua minggu kemudian pasien mengeluhkan tremor halus pada kedua tangan, namun gejala mania membaik secara bermakna.\nPemeriksaan penunjang yang paling penting dilakukan secara berkala pada pasien tersebut adalah....",o:["Kadar lithium serum","D-dimer plasma","Kadar troponin I","Kadar amilase serum","Kadar vitamin B12"],a:"A",p:"Lithium memiliki rentang indeks terapeutik yang sangat sempit (narrow therapeutic window), yaitu sekitar 0,6–1,2 mEq/L. Oleh karena itu, pemeriksaan kadar lithium serum secara berkala mutlak diperlukan untuk memastikan efektivitas dan mencegah toksisitas fatal."},
+  {q:"Seorang perempuan berusia 24 tahun datang dengan keluhan sedih berkepanjangan 3 minggu. Dokter mempertimbangkan fluoksetin. Saat anamnesis lanjutan diketahui pasien pernah mengalami periode 4 hari kebutuhan tidur berkurang dan aktivitas meningkat 2 tahun lalu. Dokter mengubah terapi ke mood stabilizer.\nAlasan utama perubahan rencana terapi tersebut adalah....",o:["SSRI meningkatkan risiko sindrom serotonin pada seluruh pasien","SSRI sebagai monoterapi dapat mencetuskan episode mania pada pasien bipolar","Fluoksetin meningkatkan risiko agranulositosis","Fluoksetin menyebabkan neuroleptic malignant syndrome","Fluoksetin merupakan kontraindikasi pada usia muda"],a:"B",p:"Ditemukannya riwayat hipomania (minimal 4 hari) mengubah diagnosis dari Depresi Unipolar menjadi Gangguan Bipolar Tipe II. Pemberian monoterapi SSRI berbahaya karena dapat mencetuskan episode manik berat (manic switch)."},
+  {q:"Seorang laki-laki berusia 32 tahun datang dengan keluhan mendengar suara yang mengomentari seluruh aktivitasnya sejak delapan bulan terakhir. Pasien juga meyakini tetangganya memasang kamera tersembunyi di dalam rumah untuk mengawasinya setiap saat. Selama perjalanan penyakit tidak pernah ditemukan episode mania maupun episode depresi yang memenuhi kriteria diagnostik.\nTemuan yang paling membedakan kondisi pasien dengan gangguan skizoafektif adalah....",o:["Halusinasi auditorik","Waham kejar","Tidak adanya episode gangguan mood yang memenuhi kriteria","Durasi gejala lebih dari enam bulan","Gangguan fungsi sosial"],a:"C",p:"Kunci pembeda utama antara Skizofrenia dan Gangguan Skizoafektif adalah ada/tidaknya episode mood (manik atau depresi mayor) yang menonjol secara bersamaan dalam perjalanan penyakit. Ketiadaan episode mood pada pasien ini memastikan diagnosis Skizofrenia murni."},
+  {q:"Seorang perempuan berusia 27 tahun datang karena suasana hati menurun selama 3 minggu (depresi mayor). Dokter menanyakan secara sistematis riwayat episode 4 hari bersemangat/tidur berkurang 2 tahun lalu. Setelah ada riwayat tersebut, dokter mengubah diagnosis kerja.\nTujuan utama anamnesis tambahan tersebut adalah....",o:["Menyingkirkan gangguan kecemasan menyeluruh","Menentukan adanya riwayat hipomania yang mengubah diagnosis menjadi gangguan bipolar","Menilai risiko terjadinya sindrom serotonin","Menentukan indikasi pemberian antipsikotik tipikal","Menilai derajat keparahan episode depresi saat ini"],a:"B",p:"Anamnesis riwayat hipomania masa lalu (hidden hypomania) sangat krusial untuk membedakan Depresi Unipolar dengan Bipolar Tipe II sebelum memulai antidepresan."}
+];
+
+const LETTERS = ['A','B','C','D','E'];
+const state = { current:0, answers:{}, ragu:{}, timeLeft:0, totalTime:0, timerId:null, submitted:false, isPaused:false, pauseStartTime:null, totalPausedMs:0 };
+
+const $ = id => document.getElementById(id);
+
+function go(page){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = $('page-' + page);
+  if (el) el.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function formatTime(sec){
+  sec = Math.max(0, sec);
+  return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
+}
+
+function startExam(){
+  const durationMin = Math.max(1, parseInt($('input-duration').value) || 15);
+  state.current = 0;
+  state.answers = {};
+  state.ragu = {};
+  state.timeLeft = durationMin * 60;
+  state.totalTime = state.timeLeft;
+  state.submitted = false;
+  state.isPaused = false;
+  state.pauseStartTime = null;
+  state.totalPausedMs = 0;
+  go('quiz');
+  renderQuiz();
+  startTimerInterval();
+}
+
+function startTimerInterval(){
+  clearInterval(state.timerId);
+  updateTimerDisplay();
+  state.timerId = setInterval(() => {
+    if (state.isPaused) return;
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0){
+      clearInterval(state.timerId);
+      submitExam(true);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay(){
+  const el = $('timer');
+  el.classList.remove('warn','danger','paused');
+  if (state.isPaused){ el.textContent = '⏸ PAUSED'; el.classList.add('paused'); return; }
+  el.textContent = formatTime(state.timeLeft);
+  if (state.timeLeft <= 60) el.classList.add('danger');
+  else if (state.timeLeft <= 300) el.classList.add('warn');
+}
+
+function pauseTimer(){
+  if (state.isPaused || state.submitted) return;
+  state.isPaused = true;
+  clearInterval(state.timerId);
+  state.pauseStartTime = Date.now();
+  $('pause-overlay').classList.add('active');
+  updateTimerDisplay();
+}
+
+function resumeTimer(){
+  if (!state.isPaused) return;
+  state.totalPausedMs += Date.now() - state.pauseStartTime;
+  state.pauseStartTime = null;
+  state.isPaused = false;
+  $('pause-overlay').classList.remove('active');
+  startTimerInterval();
+}
+
+function renderQuiz(){
+  const grid = $('nav-grid');
+  grid.innerHTML = '';
+  QUESTIONS.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.textContent = i + 1;
+    if (state.answers[i] !== undefined) btn.classList.add('answered');
+    if (state.ragu[i]) btn.classList.add('ragu');
+    if (i === state.current) btn.classList.add('current');
+    btn.onclick = () => { state.current = i; renderQuiz(); };
+    grid.appendChild(btn);
+  });
+  const q = QUESTIONS[state.current];
+  $('q-number').textContent = `Soal ${state.current + 1} dari ${QUESTIONS.length}`;
+  $('q-text').textContent = q.q;
+  const opts = $('options');
+  opts.innerHTML = '';
+  q.o.forEach((text, idx) => {
+    const letter = LETTERS[idx];
+    const div = document.createElement('div');
+    div.className = 'option';
+    if (state.answers[state.current] === letter) div.classList.add('selected');
+    div.innerHTML = `<div class="letter">${letter}</div><div class="option-text">${text}</div>`;
+    div.onclick = () => { state.answers[state.current] = letter; renderQuiz(); };
+    opts.appendChild(div);
+  });
+  $('btn-prev').disabled = state.current === 0;
+  $('btn-next').disabled = state.current === QUESTIONS.length - 1;
+  $('btn-ragu').textContent = state.ragu[state.current] ? 'Hapus Ragu-ragu' : 'Tandai Ragu-ragu';
+}
+
+function submitExam(auto){
+  if (state.submitted) return;
+  if (!auto){
+    const unanswered = QUESTIONS.length - Object.keys(state.answers).length;
+    if (unanswered > 0){ if (!confirm(`Masih ada ${unanswered} soal kosong. Yakin submit?`)) return; }
+    else { if (!confirm('Submit sekarang?')) return; }
+  }
+  if (state.isPaused){ state.totalPausedMs += Date.now() - state.pauseStartTime; state.isPaused = false; $('pause-overlay').classList.remove('active'); }
+  state.submitted = true;
+  clearInterval(state.timerId);
+  renderResult();
+  go('result');
+}
+
+function buildSummary(benar, salah, kosong, ragu, wrongNums, skor, elapsedSec, pausedSec){
+  const now = new Date();
+  const tgl = now.toLocaleDateString('id-ID',{year:'numeric',month:'2-digit',day:'2-digit'});
+  return [
+    `TO: Pre Test Psikiatri 1 Intensif Batch Nov 2026`,
+    `Bimbel: Mediko`,
+    `Batch: 2026 Batch 4 Kelon Intensif`,
+    `Bidang: Psikiatri 1`,
+    `Tanggal: ${tgl}`,
+    `Total soal: ${QUESTIONS.length}`,
+    `Skor: ${skor}% (${benar}/${QUESTIONS.length})`,
+    `Benar: ${benar}`,
+    `Salah: ${salah}`,
+    `Kosong: ${kosong}`,
+    `Ragu-ragu: ${ragu}`,
+    `Waktu pengerjaan: ${Math.floor(elapsedSec/60)}m ${elapsedSec%60}s`,
+    `Waktu pause: ${Math.floor(pausedSec/60)}m ${pausedSec%60}s`,
+    `Nomor salah: ${wrongNums.length ? wrongNums.join(', ') : '-'}`
+  ].join('\n');
+}
+
+function renderResult(){
+  let benar=0, salah=0, kosong=0, ragu=0;
+  const wrongNums = [];
+  QUESTIONS.forEach((q, i) => {
+    const ans = state.answers[i];
+    if (ans === undefined) kosong++;
+    else if (ans === q.a) benar++;
+    else { salah++; wrongNums.push(i+1); }
+    if (state.ragu[i]) ragu++;
+  });
+  const skor = Math.round((benar/QUESTIONS.length)*100);
+  const elapsedSec = Math.max(0, state.totalTime - state.timeLeft);
+  const pausedSec = Math.round(state.totalPausedMs/1000);
+  $('stats-grid').innerHTML = `
+    <div class="stat benar"><div class="n">${benar}</div><div class="l">Benar</div></div>
+    <div class="stat salah"><div class="n">${salah}</div><div class="l">Salah</div></div>
+    <div class="stat kosong"><div class="n">${kosong}</div><div class="l">Kosong</div></div>
+    <div class="stat ragu"><div class="n">${ragu}</div><div class="l">Ragu-ragu</div></div>
+    <div class="stat skor"><div class="n">${skor}</div><div class="l">Skor</div></div>`;
+  if (wrongNums.length > 0){
+    $('wrong-section').innerHTML = `
+      <h2 style="margin-top:16px;">Jawaban yang Tidak Sesuai Kunci</h2>
+      <ul class="wrong-list">${wrongNums.map(n => {
+        const q = QUESTIONS[n-1]; const ans = state.answers[n-1];
+        return `<li>Soal <strong>${n}</strong> — jawabanmu <strong>${ans}</strong>, kunci <strong>${q.a}</strong></li>`;
+      }).join('')}</ul>
+      <p style="color:#64748b;font-size:.83rem;margin-top:8px;">Waktu pengerjaan: ${Math.floor(elapsedSec/60)} menit ${elapsedSec%60} detik.${pausedSec>0 ? ` Waktu pause: ${Math.floor(pausedSec/60)}m ${pausedSec%60}s.` : ''}</p>`;
+  } else {
+    $('wrong-section').innerHTML = `<p style="color:#16a34a;font-weight:600;margin-top:14px;">🎉 Semua jawaban sesuai kunci!</p><p style="color:#64748b;font-size:.83rem;margin-top:8px;">Waktu pengerjaan: ${Math.floor(elapsedSec/60)} menit ${elapsedSec%60} detik.</p>`;
+  }
+  $('review-list').innerHTML = QUESTIONS.map((q, i) => {
+    const ans = state.answers[i];
+    let sc, st;
+    if (ans === undefined){ sc='kosong'; st='Kosong'; }
+    else if (ans === q.a){ sc='benar'; st='Benar'; }
+    else { sc='salah'; st='Salah'; }
+    const rb = state.ragu[i] ? ' <span class="badge ragu">Ragu</span>' : '';
+    return `<details class="review-item"><summary>Soal ${i+1} <span class="badge ${sc}">${st}</span>${rb}</summary><div class="review-body"><div class="q-text">${q.q}</div>${q.o.map((text, idx) => {
+      const l = LETTERS[idx]; const isKey = l === q.a; const isUserWrong = ans === l && l !== q.a;
+      return `<div class="ans-line ${isKey?'correct':''} ${isUserWrong?'wrong':''}">${l}. ${text}${isKey?' ✓ (kunci)':''}${isUserWrong?' ← jawabanmu':''}</div>`;
+    }).join('')}<div class="ans-line ${ans===q.a?'correct':(ans?'wrong':'')}">Jawabanmu: ${ans || '— (kosong)'}</div><div class="pembahasan"><strong>Pembahasan:</strong> ${q.p}</div></div></details>`;
+  }).join('');
+  $('btn-copy').dataset.summary = buildSummary(benar, salah, kosong, ragu, wrongNums, skor, elapsedSec, pausedSec);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('btn-prev').onclick = () => { if (state.current > 0){ state.current--; renderQuiz(); } };
+  $('btn-next').onclick = () => { if (state.current < QUESTIONS.length - 1){ state.current++; renderQuiz(); } };
+  $('btn-ragu').onclick = () => { if (state.ragu[state.current]) delete state.ragu[state.current]; else state.ragu[state.current] = true; renderQuiz(); };
+  $('btn-submit').onclick = () => submitExam(false);
+  $('btn-pause').onclick = pauseTimer;
+  $('btn-copy').onclick = async () => {
+    const text = $('btn-copy').dataset.summary || '';
+    try { await navigator.clipboard.writeText(text); } catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    $('btn-copy').textContent = '✓ Tersalin!';
+    setTimeout(() => { $('btn-copy').textContent = '📋 Copy Ringkasan untuk Notion'; }, 2000);
+  };
+});
+</script>
+</body>
+</html>
